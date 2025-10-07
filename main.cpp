@@ -1,22 +1,23 @@
 #include <stdio.h>
 
-template <typename Type>
-Type Min(Type a, Type b) {
+int Recursive(int kyuuryou, int zikan, int kotei) {
+    if (kyuuryou >= kotei) {
+        printf("%d時間後に超える\n", zikan);
+        return zikan;
+    }
 
-	///関数テンプレート
-	if (a > b) {
-		return static_cast<Type>(b);
-	} else {
-		return static_cast<Type>(a);
-	}
+    printf("時間:%d　給料:%d　固定給:%d\n", zikan, kyuuryou, kotei);
+
+    kyuuryou = kyuuryou * 2 - 50;   // 次の時間の給料計算
+    return Recursive(kyuuryou, ++zikan, kotei);  // 時間を進めて再帰呼び出し
 }
 
 int main() {
 
-	//計算と結果出力
-	printf("%d\n", Min<int>(128, 256));
-	printf("%f\n", Min<float>(52.5f, 55.0f));
-	printf("%lf\n", Min<double>(3.14159265, 2.7182818281));
+    int saiki = 100;   // 再帰的な給料の初期値
+    int ippan = 1226;  // 一般的な固定給
+    int zikan = 0;     // 経過時間
+    int result1 = Recursive(saiki, zikan, ippan);
 
-	return 0;
+    return 0;
 }
