@@ -1,37 +1,69 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <windows.h>
 
-int Recursive(int kyuuryou, int zikan, int kotei) {
+typedef int (*JudgeFn)(int roll); // 奇数/偶数判定用関数ポインタ
+typedef void (*RevealCallback)(int roll, int isCorrect); // 結果表示コールバック関数
 
-    printf("時間:%d　給料:%d円　固定給:%d円\n", zikan, kyuuryou, kotei);
-
-    // 給料が1万を超えたら表示
-    if (kyuuryou >= 10000) {
-        printf("★給料が1万を超えた！(%d円)\n", kyuuryou);
-    }
-
-    // 給料更新
-    kyuuryou = kyuuryou * 2 - 50;
-    // 固定給も増える
-    kotei += 1072;
-
-    // 給料が固定給を超えたら終了
-    if (kyuuryou >= kotei) {
-        printf("時間:%d　給料:%d円　固定給:%d円\n", zikan + 1, kyuuryou, kotei);
-        printf("★%d時間後に超える！\n", zikan + 1);
-        return zikan + 1;
-    }
-
-    // 再帰呼び出し
-    return Recursive(kyuuryou, zikan + 1, kotei);
+int JudgeOdd(int roll) {
+    return (roll % 2 == 1);
 }
 
-int main() {
+int JudgeEven(int roll) {
+    return (roll % 2 == 0);
+}
 
-    int saiki = 100;   // 初期給料
-    int ippan = 1226;  // 初期固定給
-    int zikan = 0;
+void DelayReveal(RevealCallback callback, unsigned int delayMs, int roll, int isCorrect) {
+    Sleep(delayMs);
+    callback(roll, isCorrect);
+}
 
-    int result1 = Recursive(saiki, zikan, ippan);
+void ShowResult(int roll, int isCorrect) {
+    if (isCorrect) {
+        printf("正解\nサイコロの出目は %d\n", roll);
+    } else {
+        printf("不正解\nサイコロの出目は %d\n", roll);
+    }
+}
+
+//=========================
+// ユーザー入力を受け取る関数
+//=========================
+JudgeFn ReadUserPick(void) {
+    char input[16];
+    printf("サイコロの出目が奇数(odd)か偶数(even)か入力：");
+    scanf_s("%s", input, (unsigned)_countof(input));
+
+    if (input[0] == 'o' || input[0] == 'O') {
+        return JudgeOdd;
+    } else if (input[0] == 'e' || input[0] == 'E') {
+        return JudgeEven;
+    } else {
+        printf("入力が無効です。デフォルトで奇数を選択します。\n");
+        return JudgeOdd;
+    }
+}
+
+//=========================
+// メイン関数
+//=========================
+int main(void) {
+
+    srand((unsigned int)time(NULL));
+
+    // ① ユーザーに奇数/偶数を選ばせる
+    JudgeFn judgeFn = ReadUserPick();
+
+    // ② サイコロを振る
+    int roll = rand() % 6 + 1;
+
+    // ③ 判定
+    int isCorrect = judgeFn(roll);
+
+    // ④ 3秒待って結果を表示
+    printf("判定中...\n");
+    DelayReveal(ShowResult, 3000, roll, isCorrect);
 
     return 0;
 }
