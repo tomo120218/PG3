@@ -1,69 +1,68 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#include <windows.h>
+#include <iostream>
+using namespace std;
 
-typedef int (*JudgeFn)(int roll); // 奇数/偶数判定用関数ポインタ
-typedef void (*RevealCallback)(int roll, int isCorrect); // 結果表示コールバック関数
+class Enemy {
+public:
+    void Update();   // 状態の更新
+    void Approach(); // 接近
+    void Attack();   // 射撃
+    void Retreat();  // 離脱
 
-int JudgeOdd(int roll) {
-    return (roll % 2 == 1);
+    // 関数ポインタテーブル
+    static void (Enemy::* table[])();
+
+private:
+    int index = 0; // 現在の状態インデックス
+};
+
+// ===== 各状態の処理 =====
+
+// 接近状態
+void Enemy::Approach() {
+    cout << "敵が接近！" << endl;
 }
 
-int JudgeEven(int roll) {
-    return (roll % 2 == 0);
+// 射撃状態
+void Enemy::Attack() {
+    cout << "敵が射撃！" << endl;
 }
 
-void DelayReveal(RevealCallback callback, unsigned int delayMs, int roll, int isCorrect) {
-    Sleep(delayMs);
-    callback(roll, isCorrect);
+// 離脱状態
+void Enemy::Retreat() {
+    cout << "敵が離脱！" << endl;
 }
 
-void ShowResult(int roll, int isCorrect) {
-    if (isCorrect) {
-        printf("正解\nサイコロの出目は %d\n", roll);
-    } else {
-        printf("不正解\nサイコロの出目は %d\n", roll);
+// ===== 更新関数 =====
+void Enemy::Update() {
+    // 現在の状態関数を実行
+    (this->*table[index])();
+
+    cout << "次の状態に移行 (0: はい、他: いいえ)";
+    int input;
+    cin >> input;
+
+    // 入力が0なら次の状態へ
+    if (input == 0) {
+        index = (index + 1) % 3; // 0→1→2→0 と循環
     }
+    cout << "-----------------------------------" << endl;
 }
 
-//=========================
-// ユーザー入力を受け取る関数
-//=========================
-JudgeFn ReadUserPick(void) {
-    char input[16];
-    printf("サイコロの出目が奇数(odd)か偶数(even)か入力：");
-    scanf_s("%s", input, (unsigned)_countof(input));
+// ===== メンバ関数ポインタテーブル =====
+void (Enemy::* Enemy::table[])() = {
+    &Enemy::Approach, // 0
+    &Enemy::Attack,   // 1
+    &Enemy::Retreat   // 2
+};
 
-    if (input[0] == 'o' || input[0] == 'O') {
-        return JudgeOdd;
-    } else if (input[0] == 'e' || input[0] == 'E') {
-        return JudgeEven;
-    } else {
-        printf("入力が無効です。デフォルトで奇数を選択します。\n");
-        return JudgeOdd;
+// ===== メイン関数 =====
+int main() {
+
+    Enemy enemy;
+
+    while (1) {
+        enemy.Update();
     }
-}
-
-//=========================
-// メイン関数
-//=========================
-int main(void) {
-
-    srand((unsigned int)time(NULL));
-
-    // ① ユーザーに奇数/偶数を選ばせる
-    JudgeFn judgeFn = ReadUserPick();
-
-    // ② サイコロを振る
-    int roll = rand() % 6 + 1;
-
-    // ③ 判定
-    int isCorrect = judgeFn(roll);
-
-    // ④ 3秒待って結果を表示
-    printf("判定中...\n");
-    DelayReveal(ShowResult, 3000, roll, isCorrect);
 
     return 0;
 }
