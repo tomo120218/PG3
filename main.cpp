@@ -1,38 +1,32 @@
-#include <cstdio>
+#include <stdio.h>
+#include "IShape.h"
+#include "Circle.h"
+#include "Rectangle.h"
 
-using namespace std;
+int main(void) {
 
-// 乗り物クラス（基底クラス）
-class Vehicle {
-public:
-    virtual void move() const = 0; // 純粋仮想関数
-};
+    IShape* shape[2];
 
-// 車クラス（派生クラス）
-class Car : public Vehicle {
-public:
-    void move() const override {
-        printf("車は道路を走る\n");
+    shape[0] = new Circle;
+    shape[1] = new Rectangle;
+
+    printf("円の半径:4\n短形の底辺:2\n短形の高さ:3\n");
+
+    // 面積計算
+    for (int i = 0; i < 2; i++) {
+        shape[i]->Size();
     }
-};
 
-// 飛行機クラス（派生クラス）
-class Airplane : public Vehicle {
-public:
-    void move() const override {
-        printf("飛行機は空を飛ぶ\n");
+    printf("\n");
+
+    // 面積表示
+    for (int i = 0; i < 2; i++) {
+        shape[i]->Draw();
     }
-};
 
-int main() {
-    Vehicle* vehicle1 = new Car();
-    Vehicle* vehicle2 = new Airplane();
-
-    vehicle1->move();
-    vehicle2->move();
-
-    delete vehicle1;
-    delete vehicle2;
+    // メモリ解放
+    delete shape[0];
+    delete shape[1];
 
     return 0;
 }
