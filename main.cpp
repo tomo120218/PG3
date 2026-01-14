@@ -1,22 +1,27 @@
-#include "Novice.h"
-#include "GameManager.h"
+#include <iostream>
+#include <thread>
 
-const char kWindowTitle[] = "LE2*_**_***_***";
+using namespace std;
 
-int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+void PrintThread(uint32_t num) {
+	cout << "thread" << num << endl;
+}
 
-	Novice::Initialize(kWindowTitle, 1280, 720);
+int main() {
 
-	// ゲームマネージャ生成
-	GameManager* gameManager = new GameManager();
+	// マルチスレッドではある
+	thread t1(PrintThread, 1);
+	/*スレッドt1開始*/
+	t1.join();
 
-	// 実行
-	gameManager->Run();
+	thread t2(PrintThread, 2);
+	/*スレッドt2開始*/
+	t2.join();
 
-	// 解放
-	delete gameManager;
-
-	Novice::Finalize();
+	thread t3(PrintThread, 3);
+	/*スレッドt3開始*/
+	t3.join();
 
 	return 0;
 }
+
