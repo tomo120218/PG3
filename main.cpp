@@ -1,27 +1,108 @@
-#include <iostream>
+#include "Novice.h"
 #include <thread>
+#include <vector>
+#include <fstream>
+#include <sstream>
+#include <mutex>
+#include <atomic>
 
-using namespace std;
+static const char kWindowTitle[] = "CSV MapChip Thread Sample";
 
-void PrintThread(uint32_t num) {
-	cout << "thread" << num << endl;
+//==============================
+// グローバル変数
+//==============================
+std::vector<std::vector<int>> mapData;
+std::mutex mapMutex;
+std::atomic<bool> isLoaded = false;
+
+//==============================
+// CSV読み込み（別スレッド）
+//==============================
+void LoadCSVMap(const char* filePath) {
+    std::ifstream file(filePath);
+    if (!file.is_open()) {
+        return;
+    }
+
+    std::vector<std::vector<int>> tempMap;
+    std::string line;
+
+    while (std::getline(file, line)) {
+        std::stringstream ss(line);
+        std::string value;
+        std::vector<int> row;
+
+        while (std::getline(ss, value, ',')) {
+            row.push_back(std::stoi(value));
+        }
+        tempMap.push_back(row);
+    }
+
+    // 排他制御して共有データへコピー
+    {
+        std::lock_guard<std::mutex> lock(mapMutex);
+        mapData = tempMap;
+    }
+
+    isLoaded = true;
 }
 
-int main() {
+//==============================
+// エントリーポイント
+//==============================
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
-	// マルチスレッドではある
-	thread t1(PrintThread, 1);
-	/*スレッドt1開始*/
-	t1.join();
+    Novice::Initialize(kWindowTitle, 1280, 720);
 
-	thread t2(PrintThread, 2);
-	/*スレッドt2開始*/
-	t2.join();
+    // CSV読み込みを別スレッドで開始
+    std::thread loadThread(LoadCSVMap, "map.csv");
 
-	thread t3(PrintThread, 3);
-	/*スレッドt3開始*/
-	t3.join();
+    while (Novice::ProcessMessage() == 0) {
+        Novice::BeginFrame();
 
-	return 0;
+        // マップ描画
+        if (isLoaded) {
+            std::lock_guard<std::mutex> lock(mapMutex);
+
+            const int chipSize = 32;
+
+            for (int y = 0; y < mapData.size(); y++) {
+                for (int x = 0; x < mapData[y].size(); x++) {
+                    int chip = mapData[y][x];
+
+                    if (chip == 1) {
+                        Novice::DrawBox(
+                            x * chipSize,
+                            y * chipSize,
+                            chipSize,
+                            chipSize,
+                            0.0f,
+                            RED,
+                            kFillModeSolid
+                        );
+                    } else if (chip == 2) {
+                        Novice::DrawBox(
+                            x * chipSize,
+                            y * chipSize,
+                            chipSize,
+                            chipSize,
+                            0.0f,
+                            BLUE,
+                            kFillModeSolid
+                        );
+                    }
+                }
+            }
+        } else {
+            //Novice::ScreenPrintf(20, 20, "Loading map...");
+        }
+
+        Novice::EndFrame();
+    }
+
+    // スレッド終了待ち
+    loadThread.join();
+
+    Novice::Finalize();
+    return 0;
 }
-
