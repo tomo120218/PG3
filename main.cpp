@@ -1,27 +1,47 @@
 #include <iostream>
+#include <fstream>
+#include <sstream>
+#include <vector>
 #include <thread>
 
-using namespace std;
+std::vector<std::vector<int>> mapData;
 
-void PrintThread(uint32_t num) {
-	cout << "thread" << num << endl;
+// CSV読み込み（別スレッド）
+void LoadCSV() {
+    std::ifstream file("map.csv");
+    std::string line;
+
+    while (std::getline(file, line)) {
+        std::stringstream ss(line);
+        std::vector<int> row;
+        std::string value;
+
+        while (std::getline(ss, value, ',')) {
+            row.push_back(std::stoi(value));
+        }
+        mapData.push_back(row);
+    }
 }
 
 int main() {
 
-	// マルチスレッドではある
-	thread t1(PrintThread, 1);
-	/*スレッドt1開始*/
-	t1.join();
+    // CSV読み込みを並列で実行
+    std::thread loadThread(LoadCSV);
+    loadThread.join(); // 読み込み完了待ち
 
-	thread t2(PrintThread, 2);
-	/*スレッドt2開始*/
-	t2.join();
+    // 黒画面にマップ表示
+    for (auto& row : mapData) {
+        for (int chip : row) {
+            if (chip == 0) {
+                std::cout << "  ";
+            } else if (chip == 1) {
+                std::cout << "○ ";
+            } else if (chip == 2) {
+                std::cout << "× ";
+            }
+        }
+        std::cout << "\n";
+    }
 
-	thread t3(PrintThread, 3);
-	/*スレッドt3開始*/
-	t3.join();
-
-	return 0;
+    return 0;
 }
-
